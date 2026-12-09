@@ -1,0 +1,33 @@
+{
+  "name": "yourpart",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "YourPart – Noten-PDF zu Stimme als MP3",
+  "main": "electron/main.mjs",
+  "scripts": {
+    "dev": "electron .",
+    "build:ui": "bun build src/ui/main.tsx --outdir dist/ui --target browser --minify",
+    "build:portable": "bun run scripts/build-portable.mjs",
+    "build:icon": "bun run scripts/make-icon.mjs",
+    "prepare:engines": "bun run scripts/prepare-engines.mjs",
+    "prepare:homr": "bun run scripts/prepare-homr.mjs",
+    "verify": "bun run scripts/verify.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hyzyla/pdfium": "^3.0.1",
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "electron": "^45.6.1",
+    "resedit": "^3.1.1",
+    "typescript": "^7.0.2"
+  }
+}
