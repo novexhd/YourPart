@@ -100,6 +100,29 @@ Schreibt das Ergebnis nach `YourPart\work\selftest.json` und rendert eine MP3.
 
 `YourPart\work` enthält die temporären Dateien (Seitenbilder, MusicXML, MP3). Beim Start werden Jobs gelöscht, die älter als 24 Stunden sind. Der Ordner kann jederzeit geleert werden.
 
+## Danke
+
+YourPart ist zu großen Teilen fremde Arbeit. Ohne diese Projekte gäbe es das Tool nicht.
+Deshalb hier die Würdigung – im README, in `LIESMICH.txt` und in `Lizenzen/QUELLEN.txt`.
+
+- **[Audiveris](https://github.com/Audiveris/audiveris)** von **Hervé Bitteur** und Mitwirkenden
+  ([Webseite](https://audiveris.github.io/audiveris/), AGPL-3.0). Die Notenerkennung ist das Herz
+  der schnellen Erkennung. Audiveris ist ein starkes Stück Software; mit ein paar Anpassungen passt
+  es sehr gut in YourPart.
+- **[homr](https://github.com/liebharc/homr)** von **Christian Liebhardt** (AGPL-3.0). Die
+  KI-Erkennung für Fotos und Scans.
+- **[MuseScore Studio](https://github.com/musescore/MuseScore)** von MuseScore und Mitwirkenden
+  ([musescore.org](https://musescore.org), GPL-3.0). MuseScore ist freie Software und liefert Klänge
+  und die MP3-Ausgabe.
+- **[PDFium](https://pdfium.googlesource.com/pdfium/)** (BSD-3-Clause, Google und Chromium-Team),
+  eingebunden über [@hyzyla/pdfium](https://github.com/hyzyla/pdfium). Liest die PDF-Seiten.
+- **[Electron](https://github.com/electron/electron)** (MIT), **[React](https://github.com/facebook/react)** (MIT),
+  [fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser) (MIT),
+  [fflate](https://github.com/101arrowz/fflate) (MIT), [Python](https://www.python.org) (PSF-Lizenz),
+  [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT), [Bun](https://github.com/oven-sh/bun) (MIT),
+  [TypeScript](https://github.com/microsoft/TypeScript) (Apache-2.0).
+- Oberfläche, Ablauf und Zusammenbau von YourPart: Freebuff-Coding-Team (Codebuff).
+
 ## Lizenzen
 
 Audiveris und homr stehen unter AGPL-3.0, MuseScore unter GPL-3.0. Wer den Ordner weitergibt, muss den Quellcode dieser Programme verfügbar machen. Quellen:
@@ -109,6 +132,9 @@ Audiveris und homr stehen unter AGPL-3.0, MuseScore unter GPL-3.0. Wer den Ordne
 - https://github.com/musescore/MuseScore
 
 Der eigene Code (Electron-Oberfläche, Pipeline) liegt in `electron/` und `src/`.
+
+Die Texte für `LIESMICH.txt` und `Lizenzen/QUELLEN.txt` stehen in `scripts/notices.mjs`. Neu schreiben,
+ohne den Ordner zu bauen: `bun run scripts/write-notices.mjs`.
 
 ## Teststück für Takte
 

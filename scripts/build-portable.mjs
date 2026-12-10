@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
 import * as ResEdit from "resedit";
+import { readmeText, sourcesText } from "./notices.mjs";
 
 const root = process.cwd();
 const target = path.join(root, "YourPart");
@@ -154,59 +155,8 @@ for (const file of ["AGPL-3.0.txt", "GPL-3.0.txt"]) {
 }
 const homrLicense = path.join(root, "engines", "homr", "python", "LICENSE.txt");
 if (await exists(homrLicense)) await fs.copyFile(homrLicense, path.join(licensesDir, "Python-Lizenz.txt"));
-await fs.writeFile(
-  path.join(licensesDir, "QUELLEN.txt"),
-  [
-    "Quellen der enthaltenen Programme",
-    "",
-    "Audiveris 5.11 – AGPL-3.0",
-    "  https://github.com/Audiveris/audiveris",
-    "",
-    "homr – AGPL-3.0",
-    "  https://github.com/liebharc/homr",
-    "",
-    "MuseScore 4 – GPL-3.0",
-    "  https://github.com/musescore/MuseScore",
-    "",
-    "Electron – MIT",
-    "  https://github.com/electron/electron",
-    "",
-    "Die Lizenztexte liegen in diesem Ordner. Wer YourPart weitergibt, muss auf",
-    "Anfrage den Quellcode der Engines bereitstellen (AGPL/GPL). Die Quellen oben",
-    "sind die unveränderten Originale der eingesetzten Versionen.",
-  ].join("\r\n"),
-  "utf8",
-);
-
-await fs.writeFile(
-  path.join(staging, "LIESMICH.txt"),
-  [
-    `YourPart ${version} – Noten-PDF zu Stimme als MP3`,
-    "",
-    "Start: YourPart.exe (Doppelklick). Es wird nichts installiert.",
-    "Der komplette Ordner ist das Programm: zum Weitergeben den ganzen Ordner zippen.",
-    "Zum Deinstallieren den Ordner löschen.",
-    "Voraussetzung: Windows 10 oder 11 (64 Bit).",
-    "",
-    "So funktioniert es:",
-    "  1. Noten-PDF wählen oder in das Fenster ziehen.",
-    "  2. Stimme, Tempo, Klang und Metronom einstellen.",
-    "  3. MP3 erzeugen und speichern.",
-    "",
-    "Takte, die die Erkennung zu lang oder zu kurz liest, werden automatisch auf die",
-    "Taktart gebracht. Ein Auftakt bleibt Auftakt. Die MP3 läuft dadurch im Takt.",
-    "",
-    "Enthaltene Engines (nur intern genutzt):",
-    "  Audiveris 5.11 (AGPL-3.0)  – Notenerkennung",
-    "  homr (AGPL-3.0)            – KI-Notenerkennung, falls eingerichtet",
-    "  MuseScore 4 (GPL-3.0)      – Audio-Rendering",
-    "",
-    "Lizenztexte und Quellen: Ordner Lizenzen.",
-    "",
-    "Temporäre Arbeitsdateien liegen im Ordner work und können jederzeit gelöscht werden.",
-  ].join("\r\n"),
-  "utf8",
-);
+await fs.writeFile(path.join(licensesDir, "QUELLEN.txt"), sourcesText(), "utf8");
+await fs.writeFile(path.join(staging, "LIESMICH.txt"), readmeText(version), "utf8");
 
 // 8. Alte Version ersetzen
 await fs.rm(path.join(staging, "work"), { recursive: true, force: true });
