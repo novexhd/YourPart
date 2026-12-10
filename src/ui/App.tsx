@@ -385,6 +385,17 @@ export default function App() {
                 </div>
               </label>
 
+              {summary.tempoSource === "default" ? (
+                <p className="hint">
+                  Kein Tempo im Notenbild gefunden. 120 BPM ist nur ein Startwert – bitte Tempo prüfen.
+                </p>
+              ) : (
+                <p className="hint">
+                  Tempo aus dem Notenbild: {summary.tempo} BPM
+                  {summary.tempoSource === "words" && summary.tempoLabel ? ` („${summary.tempoLabel}“)` : ""}.
+                </p>
+              )}
+
               {recognition.tempoMarks.length > 0 && (
                 <p className="hint">
                   Im Stück:{" "}

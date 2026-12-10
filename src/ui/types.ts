@@ -27,6 +27,8 @@ export type Summary = {
   timeSignature: string;
   keyFifths: number;
   tempo: number;
+  tempoSource?: "mark" | "words" | "default";
+  tempoLabel?: string;
   measures: number;
   parts: number;
   title: string;

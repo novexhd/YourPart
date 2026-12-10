@@ -89,10 +89,18 @@ async function recognize({ filePath, engine = "audiveris", dpi = 400, scan = fal
     });
   }
   if (rhythm?.pickup) send({ type: "log", message: "Auftakt erkannt." });
+  const summary = scoreSummary(score);
+  send({
+    type: "log",
+    message:
+      summary.tempoSource === "default"
+        ? "Kein Tempo im Notenbild gefunden, 120 BPM als Startwert."
+        : `Tempo ${summary.tempo} BPM (${summary.tempoSource === "words" ? `aus \u201e${summary.tempoLabel}\u201c` : "aus der Tempobezeichnung"})`,
+  });
   return {
     jobId: job.id,
     voices,
-    summary: scoreSummary(score),
+    summary,
     tempo: detectedTempo(score),
     tempoMarks: describeTempoMarks(score),
     instruments: INSTRUMENTS,

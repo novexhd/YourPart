@@ -22,6 +22,7 @@ import {
   previewNotes,
   readMusicXml,
   scoreSummary,
+  tempoDetection,
 } from "../src/pipeline/musicxml.mjs";
 import { renderMp3 } from "../src/pipeline/render.mjs";
 import { enginePaths, engineStatus } from "../src/pipeline/tools.mjs";
@@ -151,6 +152,55 @@ await step("Tempowechsel und Ritardando", () => {
   const flat = buildTempoPlan(score, { tempo: 90, keepChanges: false });
   if (flat.length !== 1 || flat[0].bpm !== 90) throw new Error("fester Wert überschreibt nicht");
   return `${plan.length} Stufen, rit. bis ${beforeMark.bpm} BPM; fester Wert = 1 Stufe`;
+});
+
+await step("Tempo aus Text und Metronom", () => {
+  const scoreOf = (direction = "") => {
+    const xml =
+      '<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Flöte</part-name></score-part></part-list>' +
+      '<part id="P1"><measure number="1"><attributes><divisions>1</divisions>' +
+      '<time><beats>4</beats><beat-type>4</beat-type></time></attributes>' +
+      (direction ? `<direction placement="above"><direction-type>${direction}</direction-type></direction>` : "") +
+      '<note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><type>whole</type></note>' +
+      "</measure></part></score-partwise>";
+    return parseScore(xml);
+  };
+  const words = (text) => `<words>${text}</words>`;
+  const click = (unit, value, dot = false) =>
+    `<metronome><beat-unit>${unit}</beat-unit>${dot ? "<beat-unit-dot/>" : ""}<per-minute>${value}</per-minute></metronome>`;
+  const cases = [
+    [words("Allegro"), 132, "words"],
+    [words("Adagio"), 66, "words"],
+    [words("Andante"), 82, "words"],
+    [words("Allegro ma non troppo"), 116, "words"],
+    [words("♩ = 72"), 72, "words"],
+    [click("quarter", 96), 96, "mark"],
+    [click("half", 60), 120, "mark"],
+    [click("eighth", 120), 60, "mark"],
+    [click("half", 40, true), 120, "mark"],
+    ["", 120, "default"],
+  ];
+  const found = [];
+  for (const [direction, expected, source] of cases) {
+    const score = scoreOf(direction);
+    const detection = tempoDetection(score);
+    if (detection.bpm !== expected) {
+      throw new Error(`${direction || "ohne Angabe"}: ${detection.bpm} statt ${expected} BPM`);
+    }
+    if (detection.source !== source) {
+      throw new Error(`${direction || "ohne Angabe"}: Quelle ${detection.source} statt ${source}`);
+    }
+    found.push(`${detection.bpm}${detection.source === "default" ? "*" : ""}`);
+  }
+  // The chosen tempo must also reach the preview: 4 quarters at 66 BPM = 3,64 s.
+  const adagio = scoreOf(words("Adagio"));
+  const voice = buildVoices(adagio)[0];
+  const slow = previewNotes(adagio, voice.id, null).duration;
+  if (Math.abs(slow - 240 / 66) > 0.05) throw new Error(`Adagio dauert ${slow.toFixed(2)} s statt 3,64 s`);
+  const plain = scoreOf();
+  const fast = previewNotes(plain, buildVoices(plain)[0].id, null).duration;
+  if (Math.abs(fast - 2) > 0.05) throw new Error(`Standard dauert ${fast.toFixed(2)} s statt 2,00 s`);
+  return `${found.join(", ")} BPM (* = Startwert); Adagio ${slow.toFixed(2)} s, Standard ${fast.toFixed(2)} s`;
 });
 
 await step("Tempowechsel stehen im MusicXML", () => {

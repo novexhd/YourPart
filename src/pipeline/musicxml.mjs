@@ -130,22 +130,131 @@ function readNote(node, divisions) {
   return { isChord, isGrace, isRest, durationDiv, midi, staff, voice, tieTypes, node };
 }
 
+const BEAT_UNIT_QUARTERS = {
+  maxima: 32,
+  long: 16,
+  breve: 8,
+  whole: 4,
+  half: 2,
+  quarter: 1,
+  eighth: 0.5,
+  "16th": 0.25,
+  "32nd": 0.125,
+  "64th": 0.0625,
+};
+
+/** Length of one beat in quarter notes, with dots ("half." = 3 quarters). */
+function beatLength(unit, dots = 0) {
+  const base = BEAT_UNIT_QUARTERS[String(unit ?? "quarter").trim().toLowerCase()] ?? 1;
+  let factor = 1;
+  let add = 0.5;
+  for (let i = 0; i < dots; i++) {
+    factor += add;
+    add /= 2;
+  }
+  return base * factor;
+}
+
+/**
+ * Tempo marks as quarter notes per minute. A metronome mark counts its own beat
+ * ("half = 60" is 120 BPM, "eighth = 120" is 60 BPM).
+ */
 function readTempoFromDirection(node) {
   const soundNodes = findDeep(node, "sound");
   for (const sound of soundNodes) {
     const tempo = attrOf(sound, "tempo");
     if (tempo) {
       const value = Number(tempo);
-      if (Number.isFinite(value) && value > 0) return value;
+      if (Number.isFinite(value) && value > 0) return Math.round(value);
     }
   }
   const metronomes = findDeep(node, "metronome");
   for (const metronome of metronomes) {
     const perMinute = childNamed(metronome, "per-minute");
-    if (perMinute) {
-      const value = Number(textOf(perMinute));
-      if (Number.isFinite(value) && value > 0) return value;
-    }
+    if (!perMinute) continue;
+    const value = Number(textOf(perMinute));
+    if (!Number.isFinite(value) || value <= 0) continue;
+    const unit = textOf(childNamed(metronome, "beat-unit")) || "quarter";
+    const dots = findDeep(metronome, "beat-unit-dot").length;
+    return Math.round(value * beatLength(unit, dots));
+  }
+  return null;
+}
+
+// Italian and German tempo words with their usual BPM. Longer phrases come first.
+const TEMPO_WORDS = [
+  [/allegro\s+(?:molto|assai|vivace|con\s+brio|con\s+fuoco)/, 144],
+  [/allegro\s+(?:ma\s+)?non\s+troppo|allegro\s+ma\s+non\s+tanto/, 120],
+  [/allegro\s+moderato/, 116],
+  [/\ballegro\b/, 132],
+  [/\ballegretto\b/, 112],
+  [/\bvivacissimo\b/, 168],
+  [/\bvivace\b/, 148],
+  [/\bprestissimo\b/, 200],
+  [/\bpresto\b/, 176],
+  [/\bandante\s+moderato\b/, 92],
+  [/\bandantino\b/, 88],
+  [/\bandante\b/, 82],
+  [/\badagietto\b/, 72],
+  [/\badagio\b/, 66],
+  [/\blarghissimo\b/, 24],
+  [/\blarghetto\b/, 60],
+  [/\blargo\s+assai\b/, 44],
+  [/\blargo\b/, 50],
+  [/\blento\b/, 54],
+  [/\bgrave\b/, 40],
+  [/\bmoderato\b/, 104],
+  [/\btempo\s+di\s+marcia\b|\bmarcia\b/, 100],
+  [/\bmaestoso\b/, 84],
+  [/\bcomodo\b|\bcommodo\b/, 88],
+  [/\blangsam\b/, 60],
+  [/\bmäßig\b|\bmaessig\b/, 88],
+  [/\blebhaft\b/, 120],
+  [/\brasch\b/, 132],
+  [/\bschnell\b/, 140],
+  [/\bgetragen\b/, 72],
+  [/\bfeierlich\b/, 66],
+  [/\bbewegt\b/, 100],
+];
+
+function applyTempoWords(bpm, text) {
+  let value = bpm;
+  if (/\bnon\s+troppo\b|\bma\s+non\s+tanto\b/.test(text)) value += (100 - value) * 0.2;
+  if (/\bmolto\b|\bassai\b|\bdi\s+molto\b/.test(text)) value += (value - 100) * 0.12;
+  if (/(?:\bun\s+poco\b|\bpochetto\b|\bpoco\b)/.test(text) && !/poco\s+a\s+poco/.test(text)) {
+    value += (100 - value) * 0.25;
+  }
+  return Math.round(value);
+}
+
+/**
+ * Tempo from a text mark: a number ("q = 72", "M.M. 84", "90 BPM") or a word
+ * like "Allegro". Unknown text ("rit.", "dolce") gives null, so the plan
+ * keeps it as a change mark instead of a fixed tempo.
+ */
+function tempoFromWords(text) {
+  const raw = String(text ?? "").trim();
+  if (!raw) return null;
+  const lower = raw.toLowerCase();
+  const unitName = /[♪♫]/.test(raw)
+    ? "eighth"
+    : /𝅗𝅥/.test(raw)
+      ? "half"
+      : /𝅘𝅥𝅯/.test(raw)
+        ? "16th"
+        : /♩/.test(raw)
+          ? "quarter"
+          : "quarter";
+  const dots = /\.\s*(?:=|\d)/.test(raw) || /\bdotted\b/.test(lower) ? 1 : 0;
+  const numeric =
+    raw.match(/(?:=|\bm\.?\s?m\.?|\bbpm\b|\btempo\b)\s*[:=]?\s*(\d{2,3})\b/i) ??
+    raw.match(/\b(\d{2,3})\s*(?:bpm)\b/i);
+  if (numeric) {
+    const value = Number(numeric[1]);
+    if (value >= 20 && value <= 300) return Math.round(value * beatLength(unitName, dots));
+  }
+  for (const [pattern, bpm] of TEMPO_WORDS) {
+    if (pattern.test(lower)) return applyTempoWords(bpm, lower);
   }
   return null;
 }
@@ -221,19 +330,27 @@ function readPart(partNode, name) {
           }
         }
       } else if (tag === "direction") {
-        const tempo = readTempoFromDirection(element);
+        const marked = readTempoFromDirection(element);
         const words = findDeep(element, "words")
           .map((node) => textOf(node))
           .filter(Boolean)
           .join(" ")
           .trim();
-        if (tempo) tempos.push({ q: measureStartQ + cursor / divisions, bpm: tempo });
-        if (tempo || words) marks.push({ q: measureStartQ + cursor / divisions, bpm: tempo ?? null, words });
+        // Many OMR files carry only the printed word ("Allegro") and no
+        // <sound tempo>. Read the word too, or the tempo stays at the default.
+        const spoken = marked === null && words ? tempoFromWords(words) : null;
+        const tempo = marked ?? spoken;
+        const q = measureStartQ + cursor / divisions;
+        if (tempo) tempos.push({ q, bpm: tempo });
+        if (tempo || words) {
+          marks.push({ q, bpm: tempo ?? null, words, source: marked !== null ? "mark" : spoken ? "words" : null });
+        }
       } else if (tag === "sound") {
         const tempo = Number(attrOf(element, "tempo"));
         if (Number.isFinite(tempo) && tempo > 0) {
-          tempos.push({ q: measureStartQ + cursor / divisions, bpm: tempo });
-          marks.push({ q: measureStartQ + cursor / divisions, bpm: tempo, words: "" });
+          const q = measureStartQ + cursor / divisions;
+          tempos.push({ q, bpm: tempo });
+          marks.push({ q, bpm: tempo, words: "", source: "mark" });
         }
       } else if (tag === "note") {
         const note = readNote(element, divisions);
@@ -328,6 +445,26 @@ function readPart(partNode, name) {
   };
 }
 
+function markRank(mark) {
+  if (mark.source === "mark" || (Number.isFinite(mark.bpm) && !mark.words)) return 0;
+  if (Number.isFinite(mark.bpm) && mark.bpm > 0) return 1;
+  return 2;
+}
+
+/** Keep one mark per position; a printed tempo mark wins over a text mark. */
+function dedupeMarks(marks) {
+  const out = [];
+  for (const mark of marks) {
+    const last = out[out.length - 1];
+    if (last && Math.abs(last.q - mark.q) < 0.001) {
+      if (markRank(mark) < markRank(last)) out[out.length - 1] = mark;
+      continue;
+    }
+    out.push(mark);
+  }
+  return out;
+}
+
 /** Parse MusicXML into parts, notes, tempo map and score metadata. */
 export function parseScore(xml) {
   const tree = parser.parse(xml);
@@ -352,7 +489,7 @@ export function parseScore(xml) {
   if (!partNodes.length) throw new Error("Die Notendatei enthält keine Stimmen.");
   const parts = partNodes.map((node) => readPart(node, names.get(attrOf(node, "id")) ?? attrOf(node, "id")));
   const tempos = parts.flatMap((part) => part.tempos).sort((a, b) => a.q - b.q);
-  const marks = parts.flatMap((part) => part.marks).sort((a, b) => a.q - b.q);
+  const marks = dedupeMarks(parts.flatMap((part) => part.marks).sort((a, b) => a.q - b.q));
   const first = parts[0];
   return {
     tree,
@@ -462,11 +599,17 @@ export function tempoAt(points, quarter) {
 export function describeTempoMarks(score) {
   const starts = score.parts[0]?.measureStarts ?? [];
   const out = [];
+  const seen = new Set();
   for (const mark of score.marks ?? []) {
     let measure = 1;
     while (measure < starts.length && starts[measure] <= mark.q + 0.001) measure += 1;
     const label = mark.words ? mark.words : Number.isFinite(mark.bpm) ? `${Math.round(mark.bpm)} BPM` : "";
-    if (label) out.push({ measure, label });
+    if (!label) continue;
+    // The same mark appears in every part of the score: keep it once.
+    const key = `${measure}|${label}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ measure, label });
   }
   return out.slice(0, 40);
 }
@@ -490,8 +633,21 @@ function buildTempoMap(tempos, fallback = 120) {
   };
 }
 
+/** First real tempo of the score and where it came from. */
+export function tempoDetection(score) {
+  const marks = (score.marks ?? [])
+    .filter((mark) => Number.isFinite(mark.q) && Number.isFinite(mark.bpm) && mark.bpm > 0)
+    .sort((a, b) => a.q - b.q);
+  const first = marks[0];
+  if (first) {
+    const bpm = Math.round(first.bpm);
+    return { bpm, source: first.source ?? (first.words ? "words" : "mark"), label: first.words || `${bpm} BPM` };
+  }
+  return { bpm: 120, source: "default", label: "Standard 120 BPM" };
+}
+
 export function detectedTempo(score) {
-  return score.tempos.length ? Math.round(score.tempos[0].bpm) : 120;
+  return tempoDetection(score).bpm;
 }
 
 /** One selectable voice per staff; a piano part yields "oben" and "unten". */
@@ -936,10 +1092,13 @@ export function scoreSummary(score) {
   const over = fixes.filter((fix) => fix.actual > fix.expected).length;
   const under = fixes.filter((fix) => fix.actual < fix.expected).length;
   const drift = fixes.reduce((sum, fix) => sum + (fix.actual - fix.expected), 0);
+  const detection = tempoDetection(score);
   return {
     timeSignature: score.timeSignature,
     keyFifths: score.keyFifths,
-    tempo: detectedTempo(score),
+    tempo: detection.bpm,
+    tempoSource: detection.source,
+    tempoLabel: detection.label,
     measures: score.measureCount,
     parts: score.parts.length,
     title: generic ? "" : rawName,

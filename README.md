@@ -27,9 +27,12 @@ Noten-PDF rein, eine Stimme als MP3 raus. Alles läuft lokal auf dem PC, nichts 
   Stelle gesetzt, die MuseScore liest (`score-instrument`), und mit `--sound-profile "MuseScore Basic"`
   gerendert. Jeder Klang klingt hörbar anders.
 - **Stimmen:** Bei zwei Systemen (z. B. Klavier oben/unten) klingt nur das gewählte System.
-- **Tempo:** „erkannt“ nutzt die Tempowechsel im Stück, ein fester Wert überschreibt sie.
+- **Tempo:** „erkannt“ liest das Tempo aus dem Notenbild: eine Zahl (`♩ = 72`, `M.M. 84`, `90 BPM`),
+  ein Metronomzeichen (auch Halbe, Achtel und Punkte: `halbe = 60` ergibt 120 BPM) oder ein Wort wie
+  „Allegro“, „Adagio“, „Andante“, „Moderato“. Ein fester Wert überschreibt alles.
   Mit „Tempowechsel übernehmen“ werden auch `rit.`, `rall.`, `accel.` und `a tempo` als gleichmäßige
-  Verlangsamung bzw. Beschleunigung umgesetzt (Stufen pro Schlag).
+  Verlangsamung bzw. Beschleunigung umgesetzt (Stufen pro Schlag). Steht kein Tempo im Blatt, sagt das
+  Fenster das und nutzt 120 BPM als Startwert.
 - **Pausen:** Pausen bleiben im Notentext und werden als Stille gehalten.
 - **Metronom:** Schalter im Ergebnis-Screen. Erzeugt eine zweite Stimme mit einem Klick pro Zählzeit,
   Betonung auf Schlag 1. Das Metronom folgt dem Tempo und den Verlangsamungen.
@@ -40,7 +43,7 @@ Im Projektordner liegt `YourPart/` (ca. 1,5 GB). Das ist die vollständige Relea
 
 Zum Veröffentlichen enthält der Ordner:
 
-- `YourPart.exe` mit eigenem Icon und Versionsnummer 1.2.0
+- `YourPart.exe` mit eigenem Icon und Versionsnummer 1.2.1
 - `LIESMICH.txt` mit Start, Funktionen und Systemvoraussetzungen
 - `Lizenzen/` mit AGPL-3.0, GPL-3.0 und `QUELLEN.txt`
 
