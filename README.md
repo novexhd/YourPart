@@ -41,6 +41,9 @@ Noten-PDF rein, eine Stimme als MP3 raus. Alles läuft lokal auf dem PC, nichts 
 
 Im Projektordner liegt `YourPart/` (ca. 1,5 GB). Das ist die vollständige Release-Version: Doppelklick auf `YourPart.exe`, es wird nichts installiert. Der Ordner darf verschoben, gezippt oder auf einen USB-Stick kopiert werden.
 
+Dieselbe Version liegt als ZIP zum Herunterladen unter
+[github.com/novexhd/YourPart/releases/latest](https://github.com/novexhd/YourPart/releases/latest).
+
 Zum Veröffentlichen enthält der Ordner:
 
 - `YourPart.exe` mit eigenem Icon und Versionsnummer 1.2.1
